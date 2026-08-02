@@ -1,0 +1,54 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+build/
+*.tsbuildinfo
+
+# test output
+coverage/
+test-results/
+playwright-report/
+
+# local env
+.env
+.env.*
+!.env.example
+
+# =============================================================================
+# NEVER COMMIT — biometric and personal data
+# =============================================================================
+# The 1.0 database dump contains real names, email addresses, authentication
+# records and face templates. Face data cannot be rotated once leaked.
+*.gz
+*.tgz
+*.zip
+*.tar
+*.sql
+*.dump
+*.bak
+
+# runtime database and encryption keys
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/
+*.key
+*.pem
+secrets/
+
+# generated local CA / certificates
+certs/
+
+# captured media (no frame should ever be persisted, but guard anyway)
+*.y4m
+*.jpg
+*.jpeg
+*.png
+!docs/**/*.png
+
+# macOS
+.DS_Store
