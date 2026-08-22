@@ -15,39 +15,10 @@ required after setup.
 
 ## How it works
 
-```mermaid
----
-config:
-  look: handDrawn
-  theme: neutral
----
-flowchart TB
-    phone["📱 Old phone<br/>kiosk page"]
-    tablet["📱 Old tablet<br/>kiosk page"]
-    admin["💻 Admin laptop<br/>dashboard"]
-
-    subgraph wifi["Office wifi — HTTPS via local CA"]
-        direction TB
-        server["<b>faceguardian server</b><br/>one Node process"]
-    end
-
-    subgraph inside["Everything sensitive stays here"]
-        direction TB
-        rec["Recognition<br/><i>all matching happens server-side</i>"]
-        liv["Liveness<br/><i>server-chosen challenges</i>"]
-        att["Attendance<br/>IN/OUT state machine"]
-        db[("SQLite<br/>templates encrypted at rest")]
-    end
-
-    phone -->|"pixels only"| server
-    tablet -->|"pixels only"| server
-    admin -->|"authenticated admin API"| server
-    server --> rec
-    server --> liv
-    server --> att
-    rec --> db
-    att --> db
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img alt="Architecture: old phones and tablets act as kiosks sending pixels only — never identity — to a single self-hosted Node server over HTTPS on the office wifi. Recognition, liveness, attendance, and the encrypted SQLite database all stay on the server." src="docs/diagrams/architecture-light.svg">
+</picture>
 
 Staff look at a kiosk and are clocked in or out. An admin enrols members and
 exports attendance from a web dashboard.
