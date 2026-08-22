@@ -47,21 +47,34 @@ retained as thesis evidence; see `docs/audit/` (added during implementation).
 
 ## 3. Architecture
 
-```
-old phone          old tablet         admin laptop
-(kiosk page)      (kiosk page)        (dashboard)
-     └─────────────────┼───────────────────┘
-                   office wifi
-                       │  HTTPS (local CA)
-              ┌────────┴─────────┐
-              │  faceguardian    │
-              │  ├ tls + local CA│
-              │  ├ recognition   │  ← all ML runs here
-              │  ├ challenge     │
-              │  ├ attendance    │
-              │  ├ admin api     │
-              │  └ sqlite (enc.) │
-              └──────────────────┘
+```mermaid
+flowchart TB
+    phone["Old phone<br/>(kiosk page)"]
+    tablet["Old tablet<br/>(kiosk page)"]
+    laptop["Admin laptop<br/>(dashboard)"]
+
+    subgraph server["faceguardian — single Node process"]
+        direction TB
+        tls["tls + local CA"]
+        rec["recognition<br/><i>all ML runs here</i>"]
+        chal["challenge"]
+        match["matcher"]
+        att["attendance"]
+        api["admin api"]
+        store["store"]
+        crypto["crypto"]
+        db[("SQLite<br/>(templates encrypted)")]
+    end
+
+    phone -->|"HTTPS (local CA)<br/>office wifi"| tls
+    tablet -->|HTTPS| tls
+    laptop -->|HTTPS| tls
+    tls --> rec & chal & api
+    rec --> match
+    match --> crypto & store
+    api --> att
+    att --> store
+    store --> db
 ```
 
 A single Node process, started with one command. Kiosks hold no state, no
@@ -90,7 +103,12 @@ Each is independently testable with an explicit interface.
 - **Database:** SQLite via `better-sqlite3`
 - **Face model:** `@vladmandic/face-api` (maintained fork; the original
   `face-api.js@0.22` used by 1.0 is unmaintained and pinned to an old
-  TensorFlow.js)
+  TensorFlow.js). Note: the same author has superseded it with
+  [`@vladmandic/human`](https://github.com/vladmandic/human), which covers the
+  same face detection/description use cases with newer models and roughly 2×
+  the speed; face-api is only maintained for compatibility. Evaluate `human`
+  first during implementation and fall back to `face-api` only if its
+  descriptors prove less stable for matching.
 - **Crypto:** `node:crypto` for AES-256-GCM; Argon2 for admin passwords
 
 Fastify over Next.js: there is no server-rendering requirement, the dependency
@@ -124,6 +142,32 @@ zero external dependencies.
 ## 5. The scan flow
 
 This is the security-critical path.
+
+```mermaid
+sequenceDiagram
+    participant K as Kiosk (browser)
+    participant S as Server
+
+    K->>S: Open WebSocket
+    S->>S: Create single-use session (short TTL, bound to connection)
+    S->>K: Random challenge sequence (e.g. blink, then turn left)
+
+    loop While session active
+        K->>S: Downscaled JPEG frame — pixels only
+        S->>S: Detect faces → reject unless exactly one
+        S->>S: Landmarks → head pose + eye aspect ratio → append to timeline
+    end
+
+    S->>S: Verify timeline: one face throughout, no gaps,<br/>actions in demanded order within time bounds,<br/>descriptor stable across sequence
+    S->>S: Compute final descriptor, match vs encrypted templates
+
+    alt Distance below threshold AND margin over second-best
+        S->>S: Record attendance event
+        S->>K: Member name + direction (IN/OUT)
+    else Otherwise
+        S->>K: "Unsure, try again" / "Not recognised"
+    end
+```
 
 1. Kiosk opens a WebSocket. Server creates a **single-use session** with a short
    TTL, bound to that connection.
@@ -207,6 +251,16 @@ That last row is a real limitation and is documented as such. This defends
 against disk and backup theft, not against a rooted live server.
 
 ### Attendance rules
+
+```mermaid
+stateDiagram-v2
+    [*] --> Out: start of working day
+    Out --> In: scan → IN event
+    In --> In: repeat scan within debounce window<br/>("already clocked in at 08:02", no event)
+    In --> Out: scan → OUT event
+    In --> Unclosed: end of day with no OUT
+    Unclosed --> [*]: flagged for admin correction<br/>(never auto-closed)
+```
 
 - First scan of the day is IN; subsequent scans alternate.
 - A repeat scan within a short debounce window returns "already clocked in at

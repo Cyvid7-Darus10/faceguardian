@@ -52,3 +52,6 @@ certs/
 
 # macOS
 .DS_Store
+
+# local working notes and planning scratch (kept out of the public repo)
+docs/superpowers/
