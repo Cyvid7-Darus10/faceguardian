@@ -16,6 +16,11 @@ required after setup.
 ## How it works
 
 ```mermaid
+---
+config:
+  look: handDrawn
+  theme: neutral
+---
 flowchart TB
     phone["📱 Old phone<br/>kiosk page"]
     tablet["📱 Old tablet<br/>kiosk page"]
