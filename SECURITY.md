@@ -14,7 +14,7 @@ the same as code vulnerabilities.
 
 Please do **not** open a public issue for security problems.
 
-- Use [GitHub private vulnerability reporting](https://github.com/Cyvid7-Darus10/faceguardian/security/advisories/new)
+- Use [GitHub private vulnerability reporting](https://github.com/cyruspastelero/faceguardian/security/advisories/new)
   ("Report a vulnerability" on the repository's Security tab), or
 - Email **cyrus@pastelero.ph** with `[faceguardian security]` in the subject.
 
